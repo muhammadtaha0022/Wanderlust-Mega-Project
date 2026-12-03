@@ -122,26 +122,29 @@ pipeline {
 
 
 
-post {
-    success {
-        archiveArtifacts artifacts: '*.xml',
-            allowEmptyArchive: true,
-            followSymlinks: false
+    }
+    
+    post {
+        success {
+            archiveArtifacts artifacts: '*.xml',
+                allowEmptyArchive: true,
+                followSymlinks: false
 
-        echo "CI successful! Triggering CD pipeline..."
+            echo "CI successful! Triggering CD pipeline..."
 
-        build job: 'Wanderlust-CD',
-            wait: true,
-            parameters: [
-                string(
-                    name: 'FRONTEND_DOCKER_TAG',
-                    value: "${params.FRONTEND_DOCKER_TAG}"
-                ),
-                string(
-                    name: 'BACKEND_DOCKER_TAG',
-                    value: "${params.BACKEND_DOCKER_TAG}"
-                )
-            ]
+            build job: 'Wanderlust-CD',
+                wait: true,
+                parameters: [
+                    string(
+                        name: 'FRONTEND_DOCKER_TAG',
+                        value: "${params.FRONTEND_DOCKER_TAG}"
+                    ),
+                    string(
+                        name: 'BACKEND_DOCKER_TAG',
+                        value: "${params.BACKEND_DOCKER_TAG}"
+                    )
+                ]
+        }
     }
 }
 
