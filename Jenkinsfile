@@ -163,7 +163,7 @@ Build URL: ${env.BUILD_URL}
 Regards,
 Jenkins
             """,
-            to: 'YOUR_GMAIL_ADDRESS'
+            to: 'itfati07@gmail.com'
         )
     }
 
@@ -184,7 +184,7 @@ Please check Jenkins Console Output.
 Regards,
 Jenkins
             """,
-            to: 'YOUR_GMAIL_ADDRESS'
+            to:  'itfati07@gmail.com'
         )
     }
 }
