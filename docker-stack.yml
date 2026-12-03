@@ -1,0 +1,42 @@
+version: "3.8"
+
+services:
+  mongo-service:
+    image: mongo:7.0
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - wanderlust
+    deploy:
+      replicas: 1
+
+  redis-service:
+    image: redis:7.0.5-alpine
+    networks:
+      - wanderlust
+    deploy:
+      replicas: 1
+
+  backend:
+    image: tahadevelopers/wanderlust-backend-beta:${BACKEND_TAG}
+    ports:
+      - "31100:8080"
+    networks:
+      - wanderlust
+    deploy:
+      replicas: 1
+
+  frontend:
+    image: tahadevelopers/wanderlust-frontend-beta:${FRONTEND_TAG}
+    ports:
+      - "5173:5173"
+    networks:
+      - wanderlust
+    deploy:
+      replicas: 1
+
+networks:
+  wanderlust:
+
+volumes:
+  mongo-data:
