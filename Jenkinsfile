@@ -38,11 +38,7 @@ pipeline {
 
 
 
-        stage('Failure Test') {
-    steps {
-        sh 'exit 1'
-    }
-}
+
         stage('Git: Code Checkout') {
             steps {
                 script {
