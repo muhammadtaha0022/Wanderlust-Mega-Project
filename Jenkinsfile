@@ -1,43 +1,44 @@
-
 @Library('Shared') _
 
 pipeline {
     agent any
+
+    options {
+        disableConcurrentBuilds()
+    }
+
+    triggers {
+        githubPush()
+    }
 
     environment {
         SONAR_HOME = tool "Sonar"
     }
 
     parameters {
-        string(name: 'FRONTEND_DOCKER_TAG', defaultValue: '', description: 'Setting docker image for latest push')
-        string(name: 'BACKEND_DOCKER_TAG', defaultValue: '', description: 'Setting docker image for latest push')
+        string(name: 'FRONTEND_DOCKER_TAG', defaultValue: '', description: 'Leave empty for automatic tag (build-<number>)')
+        string(name: 'BACKEND_DOCKER_TAG', defaultValue: '', description: 'Leave empty for automatic tag (build-<number>)')
     }
+
     stages {
 
-        stage("Validate Parameters") {
+        stage("Set image tags") {
             steps {
                 script {
-                    if (params.FRONTEND_DOCKER_TAG == '' || params.BACKEND_DOCKER_TAG == '') {
-                        error("FRONTEND_DOCKER_TAG and BACKEND_DOCKER_TAG must be provided.")
-                    }
+                    env.FRONTEND_TAG = params.FRONTEND_DOCKER_TAG?.trim() ? params.FRONTEND_DOCKER_TAG.trim() : "build-${env.BUILD_NUMBER}"
+                    env.BACKEND_TAG = params.BACKEND_DOCKER_TAG?.trim() ? params.BACKEND_DOCKER_TAG.trim() : "build-${env.BUILD_NUMBER}"
+                    echo "Frontend tag: ${env.FRONTEND_TAG} | Backend tag: ${env.BACKEND_TAG}"
                 }
             }
         }
 
         stage("Workspace cleanup") {
             steps {
-                
                 script {
                     cleanWs()
-                    
-                    
                 }
             }
         }
-
-
-
-
 
         stage('Git: Code Checkout') {
             steps {
@@ -108,11 +109,11 @@ pipeline {
             steps {
                 script {
                     dir('backend') {
-                        docker_build("wanderlust-backend-beta", "${params.BACKEND_DOCKER_TAG}", "tahadevelopers")
+                        docker_build("wanderlust-backend-beta", "${env.BACKEND_TAG}", "tahadevelopers")
                     }
 
                     dir('frontend') {
-                        docker_build("wanderlust-frontend-beta", "${params.FRONTEND_DOCKER_TAG}", "tahadevelopers")
+                        docker_build("wanderlust-frontend-beta", "${env.FRONTEND_TAG}", "tahadevelopers")
                     }
                 }
             }
@@ -121,46 +122,44 @@ pipeline {
         stage("Docker: Push to DockerHub") {
             steps {
                 script {
-                    docker_push("wanderlust-backend-beta", "${params.BACKEND_DOCKER_TAG}", "tahadevelopers")
-                    docker_push("wanderlust-frontend-beta", "${params.FRONTEND_DOCKER_TAG}", "tahadevelopers")
+                    docker_push("wanderlust-backend-beta", "${env.BACKEND_TAG}", "tahadevelopers")
+                    docker_push("wanderlust-frontend-beta", "${env.FRONTEND_TAG}", "tahadevelopers")
+                }
+            }
+        }
+
+        stage("Deploy: Trigger CD") {
+            steps {
+                script {
+                    echo "CI successful! Triggering CD pipeline..."
+                    build job: 'Wanderlust-CD',
+                        wait: true,
+                        parameters: [
+                            string(name: 'FRONTEND_DOCKER_TAG', value: "${env.FRONTEND_TAG}"),
+                            string(name: 'BACKEND_DOCKER_TAG', value: "${env.BACKEND_TAG}")
+                        ]
                 }
             }
         }
     }
 
+    post {
+        success {
+            archiveArtifacts artifacts: '*.xml',
+                allowEmptyArchive: true,
+                followSymlinks: false
 
-post {
-    success {
-        archiveArtifacts artifacts: '*.xml',
-            allowEmptyArchive: true,
-            followSymlinks: false
-
-        echo "CI successful! Triggering CD pipeline..."
-
-        build job: 'Wanderlust-CD',
-            wait: true,
-            parameters: [
-                string(
-                    name: 'FRONTEND_DOCKER_TAG',
-                    value: "${params.FRONTEND_DOCKER_TAG}"
-                ),
-                string(
-                    name: 'BACKEND_DOCKER_TAG',
-                    value: "${params.BACKEND_DOCKER_TAG}"
-                )
-            ]
-
-        emailext(
-            subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-            body: """
+            emailext(
+                subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
 Hello Taha,
 
 Your Wanderlust CI/CD Pipeline completed successfully.
 
 Job: ${env.JOB_NAME}
 Build: ${env.BUILD_NUMBER}
-Frontend Tag: ${params.FRONTEND_DOCKER_TAG}
-Backend Tag: ${params.BACKEND_DOCKER_TAG}
+Frontend Tag: ${env.FRONTEND_TAG}
+Backend Tag: ${env.BACKEND_TAG}
 
 CI and CD deployment completed successfully.
 
@@ -168,15 +167,15 @@ Build URL: ${env.BUILD_URL}
 
 Regards,
 Jenkins
-            """,
-            to: 'itfati07@gmail.com'
-        )
-    }
+                """,
+                to: 'itfati07@gmail.com'
+            )
+        }
 
-    failure {
-        emailext(
-            subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-            body: """
+        failure {
+            emailext(
+                subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
 Hello Taha,
 
 Your Wanderlust CI/CD Pipeline has FAILED.
@@ -189,10 +188,9 @@ Please check Jenkins Console Output.
 
 Regards,
 Jenkins
-            """,
-            to:  'itfati07@gmail.com'
-        )
+                """,
+                to: 'itfati07@gmail.com'
+            )
+        }
     }
-}
-
 }
