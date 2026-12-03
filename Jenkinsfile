@@ -119,17 +119,49 @@ pipeline {
         }
     }
 
-    post{
-        success{
-            archiveArtifacts artifacts: '*.xml', allowEmptyArchive: true, followSymlinks: false
-            // CD job (Swarm deploy) hum baad mein banayenge
-            // build job: "Wanderlust-CD", parameters: [
-            //     string(name: 'FRONTEND_DOCKER_TAG', value: "${params.FRONTEND_DOCKER_TAG}"),
-            //     string(name: 'BACKEND_DOCKER_TAG', value: "${params.BACKEND_DOCKER_TAG}")
-            // ]
-        }
+
+
+
+post {
+    success {
+        archiveArtifacts artifacts: '*.xml',
+            allowEmptyArchive: true,
+            followSymlinks: false
+
+        echo "CI successful! Triggering CD pipeline..."
+
+        build job: 'Wanderlust-CD',
+            wait: true,
+            parameters: [
+                string(
+                    name: 'FRONTEND_DOCKER_TAG',
+                    value: "${params.FRONTEND_DOCKER_TAG}"
+                ),
+                string(
+                    name: 'BACKEND_DOCKER_TAG',
+                    value: "${params.BACKEND_DOCKER_TAG}"
+                )
+            ]
     }
 }
+
+
+
+
+
+
+    
+//     post{
+//         success{
+//             archiveArtifacts artifacts: '*.xml', allowEmptyArchive: true, followSymlinks: false
+//             CD job (Swarm deploy) hum baad mein banayenge
+//             build job: "Wanderlust-CD", parameters: [
+//                 string(name: 'FRONTEND_DOCKER_TAG', value: "${params.FRONTEND_DOCKER_TAG}"),
+//                 string(name: 'BACKEND_DOCKER_TAG', value: "${params.BACKEND_DOCKER_TAG}")
+//             ]
+//         }
+//     }
+// }
 
 
 
