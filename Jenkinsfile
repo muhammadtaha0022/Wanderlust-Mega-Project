@@ -12,7 +12,7 @@ pipeline {
         string(name: 'FRONTEND_DOCKER_TAG', defaultValue: '', description: 'Setting docker image for latest push')
         string(name: 'BACKEND_DOCKER_TAG', defaultValue: '', description: 'Setting docker image for latest push')
     }
-
+sh 'exit 1'
     stages {
 
         stage("Validate Parameters") {
