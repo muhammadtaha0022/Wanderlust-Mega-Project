@@ -122,26 +122,71 @@ pipeline {
         }
     }
 
-    post {
-        success {
-            archiveArtifacts artifacts: '*.xml',
-                allowEmptyArchive: true,
-                followSymlinks: false
 
-            echo "CI successful! Triggering CD pipeline..."
+post {
+    success {
+        archiveArtifacts artifacts: '*.xml',
+            allowEmptyArchive: true,
+            followSymlinks: false
 
-            build job: 'Wanderlust-CD',
-                wait: true,
-                parameters: [
-                    string(
-                        name: 'FRONTEND_DOCKER_TAG',
-                        value: "${params.FRONTEND_DOCKER_TAG}"
-                    ),
-                    string(
-                        name: 'BACKEND_DOCKER_TAG',
-                        value: "${params.BACKEND_DOCKER_TAG}"
-                    )
-                ]
-        }
+        echo "CI successful! Triggering CD pipeline..."
+
+        build job: 'Wanderlust-CD',
+            wait: true,
+            parameters: [
+                string(
+                    name: 'FRONTEND_DOCKER_TAG',
+                    value: "${params.FRONTEND_DOCKER_TAG}"
+                ),
+                string(
+                    name: 'BACKEND_DOCKER_TAG',
+                    value: "${params.BACKEND_DOCKER_TAG}"
+                )
+            ]
+
+        emailext(
+            subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """
+Hello Taha,
+
+Your Wanderlust CI/CD Pipeline completed successfully.
+
+Job: ${env.JOB_NAME}
+Build: ${env.BUILD_NUMBER}
+Frontend Tag: ${params.FRONTEND_DOCKER_TAG}
+Backend Tag: ${params.BACKEND_DOCKER_TAG}
+
+CI and CD deployment completed successfully.
+
+Build URL: ${env.BUILD_URL}
+
+Regards,
+Jenkins
+            """,
+            to: 'YOUR_GMAIL_ADDRESS'
+        )
     }
+
+    failure {
+        emailext(
+            subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """
+Hello Taha,
+
+Your Wanderlust CI/CD Pipeline has FAILED.
+
+Job: ${env.JOB_NAME}
+Build: ${env.BUILD_NUMBER}
+Build URL: ${env.BUILD_URL}
+
+Please check Jenkins Console Output.
+
+Regards,
+Jenkins
+            """,
+            to: 'YOUR_GMAIL_ADDRESS'
+        )
+    }
+}
+
 }
